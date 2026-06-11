@@ -516,6 +516,36 @@ defmodule ReqLLM.Step.UsageTest do
       assert usage_data.output_cost == expected_cost.output_cost
     end
 
+    test "extracts cache write tokens from OpenRouter usage format" do
+      model = %LLMDB.Model{
+        provider: :openrouter,
+        id: "anthropic/claude-sonnet-4.6",
+        pricing: pricing_from_cost(%{input: 0.003, output: 0.015, cached_input: 0.0003})
+      }
+
+      request = mock_request(model: model)
+
+      response_body = %{
+        "usage" => %{
+          "prompt_tokens" => 5000,
+          "completion_tokens" => 120,
+          "total_tokens" => 5120,
+          "prompt_tokens_details" => %{
+            "cached_tokens" => 3000,
+            "cache_write_tokens" => 1500
+          }
+        }
+      }
+
+      response = mock_response(response_body)
+      {_req, updated_resp} = Usage.handle({request, response})
+
+      usage_data = updated_resp.private[:req_llm][:usage]
+      assert usage_data.tokens.input == 5000
+      assert usage_data.tokens.cached_input == 3000
+      assert usage_data.tokens.cache_creation == 1500
+    end
+
     test "handles cached tokens without cached_input rate (uses input rate)" do
       model = %LLMDB.Model{
         provider: :openai,

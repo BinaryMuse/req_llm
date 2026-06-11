@@ -203,7 +203,9 @@ defmodule ReqLLM.Usage.Normalize do
         MapAccess.get(usage, :cacheWriteInputTokenCount) ||
         MapAccess.get(usage, "cacheWriteInputTokenCount") ||
         MapAccess.get(usage, :cache_write_input_tokens) ||
-        MapAccess.get(usage, "cache_write_input_tokens")
+        MapAccess.get(usage, "cache_write_input_tokens") ||
+        get_in(usage, ["prompt_tokens_details", "cache_write_tokens"]) ||
+        get_in(usage, [:prompt_tokens_details, :cache_write_tokens])
 
     if input_includes_cached do
       clamp_tokens(creation, input)
